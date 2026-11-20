@@ -63,6 +63,7 @@ import { ChestEarnedToast, ChestOpenModal } from "./features/chests/Chests.jsx";
 import { CHEST_TIER } from "./features/chests/chestTheme.js";
 import { Profile } from "./features/profile/Profile.jsx";
 import { ResetPasswordView } from "./features/profile/ResetPasswordView.jsx";
+import { VerifyEmailView } from "./features/profile/VerifyEmailView.jsx";
 import { NarratorOverlay } from "./features/narrator/NarratorOverlay.jsx";
 import { League } from "./features/league/League.jsx";
 import { renderRoute } from "./routes.jsx";
@@ -83,7 +84,7 @@ var CardsLazy=lazyNamed(function(){return import("./features/home/Cards.jsx");},
 
 
 
-var BUILD_ID="2026-10-23-onboard-instant-entry";
+var BUILD_ID="2026-11-20-email-verify-link";
 
 console.warn("[VERSE ARENA] Build:",BUILD_ID);
 
@@ -100,6 +101,13 @@ export default function App(){
       var t=p.get("reset");
       return t&&t.length>=32?t:null;
     }catch(e){return null;}
+  });
+  // Confirmation d'e-mail (2026-11-20) : ?verify=<jeton> du mail, même contournement que ?reset=.
+  var[verifyToken]=useState(function(){
+    try{
+      var t=new URLSearchParams(window.location.search).get("verify");
+      return t&&/^[0-9a-f]{64}$/.test(t)?t:null;
+    }catch(e){console.warn("[verify] url read caught:",e&&e.message);return null;}
   });
   var[u,sU]=useState(null);var[ld,sL]=useState(true);var[tab,sT]=useState("home");var[sp,sSP]=useState(null);var[spA,sSPA]=useState(null);var[xpt,sXpt]=useState(null);var[teacherMode,setTeacher]=useState(false);var[achToast,setAchToast]=useState(null);var[marksToast,setMarksToast]=useState(null);
   var[pendingChestCount,setPendingChestCount]=useState(0);var[chestModal,setChestModal]=useState(null);var[chestResult,setChestResult]=useState(null);var[chestPending,setChestPending]=useState([]);
@@ -1787,6 +1795,7 @@ function sv(d){
   // Doit être AVANT loading/teacher/onboard parce que le user peut être complètement
   // déconnecté quand il clique le lien depuis son mail.
   if(resetToken)return(<div className={lc+" onboard-shell"}><ResetPasswordView token={resetToken}/></div>);
+  if(verifyToken)return(<div className={lc+" onboard-shell"}><VerifyEmailView token={verifyToken}/></div>);
   // Écran de chargement : le bloc vit dans components/LoadingMark.jsx, qui sert aussi de
   // fallback aux écrans chargés à la demande (même rendu, plein écran ou sous-page).
   if(ld)return(<div className={lc+" onboard-shell"}><LoadingMark/></div>);

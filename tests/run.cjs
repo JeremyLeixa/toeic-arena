@@ -60,6 +60,7 @@ const SUITE = [
   ['check_csp.cjs',                'la CSP n\'exécute que les scripts du site (ni inline ni eval), et aucun HTML brut hors icônes'],
   ['check_rgpd_erasure.cjs',        'l\'effacement RGPD purge toutes les tables de l\'élève (élève et formateur) et un refus ne se fait pas passer pour un succes'],
   ['check_join_class_tables.cjs',   'changer de classe déplace toutes les tables rangées par (nom, code de classe), pour le seul propriétaire d\'un compte par e-mail'],
+  ['check_email_verify.cjs',        'la confirmation d\'e-mail ne peut être ni fabriquée ni déclarée par le client (liste blanche, droits SQL, jeton haché)'],
   ['check_mock_coverage.cjs',       'le Mock 3 et le Boss comptent partout où les Mocks 1 et 2 comptent (estimateur, trophée, coffre)'],
   ['validate_toeic_shrinkage.cjs','l\'estimateur TOEIC ne réintroduit pas les 3 pathologies'],
   ['check_symbol_census.cjs',      'aucun symbole d\'App.jsx perdu ni dédoublé par le découpage'],

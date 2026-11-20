@@ -136,6 +136,11 @@ Ce que la suite protège, et pourquoi :
   dernier, la ligne vient de la session (jamais d'un nom fourni), un compte à e-mail synthétique est refusé, un e-mail
   non confirmé met la jonction en attente. Toute table purgée par `check_rgpd_erasure` ou créée avec un `class_code`
   doit y figurer. Une table oubliée laisse ses lignes dans l'ancienne classe : jetons ou coffres perdus sans erreur.
+- **`check_email_verify`** — la confirmation d'e-mail maison (2026-11-20) : `email_verified_at` et
+  `pending_class_code` absents de `save_student`, fonctions SQL de jeton réservées à `service_role`, table des jetons
+  sans privilège client et sans jeton en clair, émission limitée (1/min, 5/24 h) et lue dans `auth.users`, confirmation
+  à usage unique sur une adresse inchangée, Edge Functions qui hachent avant la base. Une de ces lignes relâchée, et
+  n'importe qui se déclare vérifié : la classe et Premium n'ont plus de porte.
 - **`check_onb_funnel`** — l'entonnoir de l'onboarding (`lib/onbFunnel.js`, 2026-10-23) : compteurs anonymes
   (jour, promo, étape) sommés sur 30 j sans rien d'avant `ONB_CAPTURE_START`, vue promo qui part de `scan_open`
   (les étapes `land`/`name` sont comptées sous la promo `_`, vue globale admin seulement), plus forte perte,

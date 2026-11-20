@@ -387,6 +387,56 @@ export async function confirmPasswordReset(token, newPassword) {
   return data;
 }
 
+// ─── VÉRIFICATION D'E-MAIL MAISON (2026-11-20, compte d'abord / classe ensuite) ───
+// « Confirm email » de Supabase reste désactivé (voir P2 Phase A plus haut) : email_confirmed_at est posé
+// d'office et ne prouve rien. La preuve est students.email_verified_at, posée par l'Edge Function
+// email-verify-confirm quand l'élève clique le lien reçu. Exigée pour rejoindre une classe et pour Premium.
+
+// Demande l'envoi du lien au compte de la session. Rend {ok:true} ou {ok:false,error} avec error parmi
+// already_verified, too_soon (1 mail/min), too_many (5/24 h), legacy_account, no_row, no_session.
+// Ne lève pas sur un refus métier : l'appelant affiche le message qui correspond.
+export async function requestEmailVerification() {
+  const session = await getSession();
+  if (!session || !session.access_token) return { ok: false, error: 'no_session' };
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+  try {
+    const res = await fetch(supabaseUrl + '/functions/v1/email-verify-request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': anonKey, 'Authorization': 'Bearer ' + session.access_token },
+      body: '{}',
+    });
+    const data = await res.json().catch(function () { return {}; });
+    if (data && typeof data.ok === 'boolean') return data;
+    return { ok: false, error: 'internal' };
+  } catch (e) {
+    console.warn('[auth] requestEmailVerification caught:', e && e.message);
+    return { ok: false, error: 'network' };
+  }
+}
+
+// Confirme l'adresse avec le jeton du lien (/?verify=<jeton>). Aucune session exigée : le lien s'ouvre
+// souvent dans un autre navigateur que l'appli. Rend {ok:true,name,joined,join_error,already?} ou
+// {ok:false,error} avec error parmi invalid, expired, no_row, network.
+export async function confirmEmailVerification(token) {
+  if (!token) return { ok: false, error: 'invalid' };
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+  try {
+    const res = await fetch(supabaseUrl + '/functions/v1/email-verify-confirm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': anonKey, 'Authorization': 'Bearer ' + anonKey },
+      body: JSON.stringify({ token: token }),
+    });
+    const data = await res.json().catch(function () { return {}; });
+    if (data && typeof data.ok === 'boolean') return data;
+    return { ok: false, error: 'internal' };
+  } catch (e) {
+    console.warn('[auth] confirmEmailVerification caught:', e && e.message);
+    return { ok: false, error: 'network' };
+  }
+}
+
 // Garantit qu'une session anonyme existe — création paresseuse, idempotente.
 // REMPLACE les 6 appels directs à signInAnonymously() dispersés dans App.jsx
 // (lignes 514, 1149, 11405, 11441 etc.) qui créaient à chaque fois un NEW

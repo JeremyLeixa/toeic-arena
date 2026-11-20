@@ -28,6 +28,8 @@ const STUDENT_TABLES = ['weekly_snapshots', 'push_subscriptions', 'player_reward
   'pending_chests', 'chest_log', 'shop_purchases', 'marks_log', 'feedback_reports', 'xp_clamp_log'];
 // Tables qui portent un class_code sans appartenir à un élève : rien à déplacer.
 const NOT_PER_STUDENT = ['identity_strict_classes', 'onboarding_steps', 'teacher_audit_log'];
+// Tables d'un élève rangées par user_id, pas par (nom, code de classe) : purgées à l'effacement, rien à déplacer.
+const BY_USER_ID = ['email_verify_tokens'];
 
 const files = fs.readdirSync(MIG).filter((x) => x.endsWith('.sql')).sort();
 const read = (f) => fs.readFileSync(path.join(MIG, f), 'utf8');
@@ -70,7 +72,7 @@ const era = fs.readFileSync(path.join(__dirname, 'check_rgpd_erasure.cjs'), 'utf
 const m = era.match(/const TABLES = \[([\s\S]*?)\];/);
 ok('liste de check_rgpd_erasure lisible', !!m);
 if (m) {
-  (m[1].match(/'([a-z_]+)'/g) || []).map((s) => s.replace(/'/g, '')).filter((t) => t !== 'students')
+  (m[1].match(/'([a-z_]+)'/g) || []).map((s) => s.replace(/'/g, '')).filter((t) => t !== 'students' && BY_USER_ID.indexOf(t) < 0)
     .forEach((t) => ok('table purgée par l\'effacement et déplacée : ' + t, STUDENT_TABLES.indexOf(t) >= 0));
 }
 

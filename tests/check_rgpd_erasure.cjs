@@ -21,7 +21,7 @@ const ok = (label, cond) => { checks++; if (!cond) { fails++; console.log('  FAI
 
 // Tables qui portent des données d'un élève (nom + promo, ou user_id) : toutes doivent être purgées.
 const TABLES = ['weekly_snapshots', 'push_subscriptions', 'player_rewards', 'player_tokens', 'pending_chests',
-  'chest_log', 'shop_purchases', 'marks_log', 'feedback_reports', 'students'];
+  'chest_log', 'shop_purchases', 'marks_log', 'feedback_reports', 'xp_clamp_log', 'email_verify_tokens', 'students'];
 
 function lastDef(fn) {
   let body = null;
