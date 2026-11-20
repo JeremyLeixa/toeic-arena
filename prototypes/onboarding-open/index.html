@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Proto — Onboarding ouvert (compte d'abord, classe ensuite)</title>
+<link rel="stylesheet" href="proto.css"/>
+</head>
+<body>
+<header class="top">
+  <h1>Onboarding ouvert <span>compte d'abord, classe ensuite</span></h1>
+  <div class="bar">
+    <b>Arrivée</b>
+    <button data-entry="lambda" class="on">Lambda (landing)</button>
+    <button data-entry="invite">Lien d'invitation</button>
+    <button data-entry="back">Retour (déjà inscrit)</button>
+    <i></i>
+    <b>Mode</b>
+    <button data-mode="dark" class="on">Sombre</button>
+    <button data-mode="light">Clair</button>
+    <i></i>
+    <button data-reset>Revenir au début</button>
+  </div>
+  <p class="hint">Chaque téléphone se parcourt au clic. Les variantes ne diffèrent que par l'ordre et par ce qu'on demande avant la première question.</p>
+</header>
+<main id="board"></main>
+<section class="after">
+  <h2>Une fois dedans : ce que voit un compte sans classe</h2>
+  <div id="afterBoard"></div>
+</section>
+<script src="proto.js"></script>
+</body>
+</html>
