@@ -131,6 +131,11 @@ Ce que la suite protège, et pourquoi :
   l'identique depuis sa graine et la liste des réponses (`replayCatController`), à chaque point d'interruption, avec
   le même score. Un tirage qui repasse par `Math.random` sans la graine ne casse rien au build : la reprise sert une
   autre question que celle qui était à l'écran et le niveau adaptatif déraille.
+- **`check_join_class_tables`** — le changement de classe (`join_class` / `leave_class` → `_move_student`, 2026-11-20) :
+  chaque table rangée par (nom, code de classe) est déplacée ET contrôlée à l'arrivée (`name_taken`), `students` en
+  dernier, la ligne vient de la session (jamais d'un nom fourni), un compte à e-mail synthétique est refusé, un e-mail
+  non confirmé met la jonction en attente. Toute table purgée par `check_rgpd_erasure` ou créée avec un `class_code`
+  doit y figurer. Une table oubliée laisse ses lignes dans l'ancienne classe : jetons ou coffres perdus sans erreur.
 - **`check_onb_funnel`** — l'entonnoir de l'onboarding (`lib/onbFunnel.js`, 2026-10-23) : compteurs anonymes
   (jour, promo, étape) sommés sur 30 j sans rien d'avant `ONB_CAPTURE_START`, vue promo qui part de `scan_open`
   (les étapes `land`/`name` sont comptées sous la promo `_`, vue globale admin seulement), plus forte perte,
