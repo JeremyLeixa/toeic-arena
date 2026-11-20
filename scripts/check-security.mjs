@@ -67,6 +67,8 @@ const LOCKED = [
   'xp_clamp_log', 'weekly_snapshots_backup_2026_09_24', 'identity_strict_classes',
   // Entonnoir de l'onboarding (2026-10-23) : compteurs anonymes, écrits par onb_step, lus par teacher_usage.
   'onboarding_steps',
+  // Vérification d'e-mail maison (2026-11-20) : hachages des jetons, lus et écrits par service_role seulement.
+  'email_verify_tokens',
 ];
 // Volontairement lisibles : le classement et les événements en cours.
 const READABLE = ['students_public', 'events'];
