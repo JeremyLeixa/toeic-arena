@@ -44,7 +44,7 @@ const SUITE = [
   ['check_push_offer.cjs',         'la demande de notifications : après la 1re session, jamais après un refus, iPhone hors appli à part, dernière du budget'],
   ['check_weekly_snapshot.cjs',  'l\'instantané hebdomadaire part avec la semaine finie et son XP, pas la suivante à 0 (podium, rapport formateur)'],
   ['check_honors.cjs',            'le parchemin de fin : Darics regroupés par source, trophées repliés au-delà de 4, sans rien perdre'],
-  ['check_interruptions.cjs',     'au plus un plein écran par entrée sur Home : retournement > promotion > Aldric (paliers) > lettre, contextuels jamais reportés'],
+  ['check_interruptions.cjs',     'au plus un plein écran par entrée sur Home : retournement > promotion > Aldric (paliers) > lettre, contextuels jamais reportés ; mots d\'Aldric de Train et Games liés à leur page, épargnés aux élèves déjà actifs'],
   ['check_onb_funnel.cjs',         'l\'entonnoir anonyme de l\'onboarding : fenêtre et mise en service, vue promo/globale, plus forte perte, après le compte, liste blanche SQL = étapes du client, câblage'],
   ['check_scan_replay.cjs',        'le Battle Scan se rejoue à l\'identique depuis sa graine et ses réponses : la reprise après interruption sert la bonne question'],
   ['check_home_agenda.cjs',        'le bouton unique de Home : coffre > Mock > mission (même re-tirée) > chemin, Daily à part, journée finie dite'],

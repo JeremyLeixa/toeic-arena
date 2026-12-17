@@ -32,7 +32,7 @@ import { gateXp, gateSteps, settleXp } from "./lib/xp.js";
 import { MASTERY_BLACKLIST, tierStatus, tierTrigger, tierMarksKey, TIERS_EPOCH } from "./lib/hubStatus.js";
 import { marksLabel } from "./lib/sessionText.js";
 import { setQuitSink, QUIT_EXEMPT, QUIT_PREFIX } from "./lib/sessionQuit.js";
-import { isMilestone, pickNarrator, spendsNextEntry } from "./lib/interruptions.js";
+import { isMilestone, pickNarrator, spendsNextEntry, hubIntroFor, hubIntroBootstrap, dropStaleHubIntros } from "./lib/interruptions.js";
 import { clearDashSession } from "./lib/teacherSession.js";
 import { getTriggerLabel } from "./lib/chestLabels.js";
 import { appliedFestivalId, setFestivalsEnabled, applyThemeColor } from "./lib/festivals.js";
@@ -192,6 +192,18 @@ export default function App(){
   useEffect(function(){
     if(sp==="shop"&&u&&u.classCode!=="visitor")pushNarratorMoment(u,"shop_intro");
   },[sp]);
+  // Mots des hubs (2026-12-17) : Aldric présente Train et Games à la première visite de la PAGE, que l'élève
+  // y arrive par l'onglet ou par le bouton retour d'un module (la First Quest ouvre un module sans passer par
+  // l'onglet). Règles pures dans lib/interruptions.js : jamais sur un module ouvert, et un mot qui attendait
+  // derrière un autre parchemin quitte la file si l'élève a changé de page (il rejouera à la prochaine visite).
+  // `trainTop` : posé par Train (prop onTop) quand il montre ses quatre portes, retiré quand il entre dans un bloc
+  // ou se démonte. Le mot de Train ne joue que là.
+  var[trainTop,setTrainTop]=useState(false);
+  useEffect(function(){
+    setNarratorQueue(function(q){return dropStaleHubIntros(q,tab,sp,narratorActive,trainTop);});
+    var hubId=hubIntroFor(tab,sp,trainTop);
+    if(hubId&&u&&u.classCode!=="visitor"&&!teacherMode)pushNarratorMoment(u,hubId);
+  },[tab,sp,teacherMode,trainTop]);
   // ─── NARRATOR BGM DUCKING ───
   // When a chronicle becomes active : fade out the current BGM (stopBGM has
   // a 600ms built-in fade). When it dismisses : restore bgm_home if we're on
@@ -346,6 +358,8 @@ useEffect(function(){
               if(bMr.boss)markMomentHeard(d,"dragon");
               if(d.narrator.heard.length>0){saveLocal(d);save(d);}
             }
+            // Mots des hubs : les élèves déjà actifs (5 manches) ne les reçoivent pas ; regardé une fois par compte.
+            if(hubIntroBootstrap(d)){saveLocal(d);save(d);}
             sU(d);
             // Load pending chests
             if(d.name)refreshPendingChests(d.name,d.classCode||"visitor");
@@ -1386,9 +1400,9 @@ function sv(d){
     // avec les champs serveur) et on le repousse maintenant que la session est la bonne.
     // Même règle que load() : lib/staleRemote.js, tests/check_fresher_local.cjs.
     var fresher=fresherLocalFor(d,loadLocal());
-    var u=fresher||supaToLocal(d);
+    var u=fresher||supaToLocal(d);var hubBooted=hubIntroBootstrap(u);
     sU(u);
-    saveLocal(u);
+    saveLocal(u);if(hubBooted&&!fresher)save(u);
     if(fresher){console.warn("[recover] local is fresher (xp "+(fresher.xp||0)+">"+(d.xp||0)+") — keeping it and pushing");setSyncDirty(true);save(fresher);}
     return true;
   }
@@ -1421,9 +1435,9 @@ function sv(d){
     try{localStorage.setItem('toeic-arena-class',d.class_code);}catch(e){}
     // Même garde que recover() ci-dessus : ne pas écraser une progression locale plus fraîche.
     var fresher=fresherLocalFor(d,loadLocal());
-    var u=fresher||supaToLocal(d);
+    var u=fresher||supaToLocal(d);var hubBooted=hubIntroBootstrap(u);
     sU(u);
-    saveLocal(u);
+    saveLocal(u);if(hubBooted&&!fresher)save(u);
     if(fresher){console.warn("[recoverByEmail] local is fresher (xp "+(fresher.xp||0)+">"+(d.xp||0)+") — keeping it and pushing");setSyncDirty(true);save(fresher);}
     return true;
   }
@@ -1838,7 +1852,7 @@ function sv(d){
     {isExpiredGroup&&<div style={{padding:"10px 16px",background:"rgba(255,71,87,.08)",border:"1px solid rgba(255,71,87,.2)",borderRadius:12,margin:"12px 16px 0",textAlign:"center"}}>
       <p style={{fontSize:12,color:"var(--red)",margin:0,fontWeight:600}}>{"\u23F0 Acc\u00e8s expir\u00e9 le "}{groupAccess.endDate}{" — consultation uniquement"}</p>
     </div>}
-    {tab==="home"&&!isExpiredGroup&&<Home u={u} nav={nav} tabGo={tabGo} festId={festId} onFestivalsOff={function(){setFestivals(false);}} events={activeEvents} medianXp={classMedianXp} pendingChests={pendingChestCount} pendingChestTier={pendingChestTier} openPath={function(){tabGo("mentor");sSPA("path");}} onOpenChest={function(){if(chestPending.length>0)setChestModal(chestPending[0]);}} onMount={function(){playBGM("bgm_home");}} onLeave={function(){stopBGM();}}/>}{tab==="train"&&!isExpiredGroup&&<Train u={u} nav={nav} tabGo={tabGo} initialView={spA} groupType={groupType} events={activeEvents} onPremium={function(n){setPremiumPrompt(n);}} setUser={function(c){sv(c);}}/>}{tab==="cards"&&!isExpiredGroup&&<LoadBoundary key="tab-cards"><Suspense fallback={<LoadingMark inline/>}><CardsLazy u={u} nav={nav} groupType={groupType} onPremium={function(n){setPremiumPrompt(n);}}/></Suspense></LoadBoundary>}{tab==="games"&&!isExpiredGroup&&<GamesHub u={u} nav={nav} groupType={groupType} events={activeEvents} onPremium={function(n){setPremiumPrompt(n);}}/>}{tab==="mentor"&&!isExpiredGroup&&<Mentor u={u} nav={nav} tabGo={tabGo} initialSheet={spA} setUser={function(c){sv(c);}} replayNarrator={replayNarratorMoment}/>}{tab==="league"&&<League u={u}/>}{tab==="profile"&&<Profile u={u} festId={festId} setFestivals={setFestivals} reset={reset} logout={logout} deleteAccount={deleteAccount} setAvatar={function(c){sv(c);}} goTeacher={function(){setTeacher(true);}} goUpgrade={function(){sSP("upgrade");}} goShop={function(){sSP("shop");}} replayNarrator={replayNarratorMoment}/>}
+    {tab==="home"&&!isExpiredGroup&&<Home u={u} nav={nav} tabGo={tabGo} festId={festId} onFestivalsOff={function(){setFestivals(false);}} events={activeEvents} medianXp={classMedianXp} pendingChests={pendingChestCount} pendingChestTier={pendingChestTier} openPath={function(){tabGo("mentor");sSPA("path");}} onOpenChest={function(){if(chestPending.length>0)setChestModal(chestPending[0]);}} onMount={function(){playBGM("bgm_home");}} onLeave={function(){stopBGM();}}/>}{tab==="train"&&!isExpiredGroup&&<Train u={u} nav={nav} tabGo={tabGo} initialView={spA} onTop={setTrainTop} groupType={groupType} events={activeEvents} onPremium={function(n){setPremiumPrompt(n);}} setUser={function(c){sv(c);}}/>}{tab==="cards"&&!isExpiredGroup&&<LoadBoundary key="tab-cards"><Suspense fallback={<LoadingMark inline/>}><CardsLazy u={u} nav={nav} groupType={groupType} onPremium={function(n){setPremiumPrompt(n);}}/></Suspense></LoadBoundary>}{tab==="games"&&!isExpiredGroup&&<GamesHub u={u} nav={nav} groupType={groupType} events={activeEvents} onPremium={function(n){setPremiumPrompt(n);}}/>}{tab==="mentor"&&!isExpiredGroup&&<Mentor u={u} nav={nav} tabGo={tabGo} initialSheet={spA} setUser={function(c){sv(c);}} replayNarrator={replayNarratorMoment}/>}{tab==="league"&&<League u={u}/>}{tab==="profile"&&<Profile u={u} festId={festId} setFestivals={setFestivals} reset={reset} logout={logout} deleteAccount={deleteAccount} setAvatar={function(c){sv(c);}} goTeacher={function(){setTeacher(true);}} goUpgrade={function(){sSP("upgrade");}} goShop={function(){sSP("shop");}} replayNarrator={replayNarratorMoment}/>}
     {/* TutorialTour supprimé 2026-05-03 — absorbé dans le Verdict d'Aldric (cf. narrator.js). */}
     {/* ═══ CHEST OPEN MODAL ═══ */}
     {chestModal&&<ChestOpenModal chest={chestModal} result={chestResult} onOpen={doOpenChest} onClose={function(){setChestModal(null);setChestResult(null);}}/>}

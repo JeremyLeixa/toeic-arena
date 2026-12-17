@@ -9,11 +9,14 @@ import { today } from "../../lib/util.js";
 import { hubItemStatus, hubSummary } from "../../lib/hubStatus.js";
 import { GAUNTLET_MODS } from "../../lib/gauntletTrials.js";
 import { tone } from "../../lib/tone.js";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 // ─── TRAIN PAGE ───
   export function Train(p){
   var[trainView,setTrainView]=useState(p.initialView!=null?p.initialView:null);
+  // Mot d'Aldric de Train (2026-12-17) : App() ne le joue que sur la vue des quatre portes. `trainView` est local,
+  // donc Train le signale (et le retire en entrant dans un bloc ou en se démontant).
+  useEffect(function(){if(!p.onTop)return;p.onTop(trainView===null);return function(){p.onTop(false);};},[trainView]);
   var dd=p.u.daily&&p.u.daily.date===today()&&p.u.daily.done;
 
   // ── Section data (unchanged) ──

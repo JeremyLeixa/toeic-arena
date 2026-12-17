@@ -53,6 +53,46 @@ eq('palier, budget pris → attend', I.pickNarrator(['rising_rank', 'oath_of_fir
 eq('contextuel passe même budget pris', I.pickNarrator(['rising_rank', 'shop_intro'], false), 'shop_intro');
 eq('contextuel devant un palier plus ancien', I.pickNarrator(['dawn_rank', 'first_chest'], true), 'first_chest');
 
+// ── mots d'Aldric des hubs (Train, Games), 2026-12-17 ──
+// Sans ces gardes : le mot s'ouvre par-dessus une manche, ne joue pas quand on arrive sur Train par le bouton
+// retour d'un module, dérange les élèves déjà actifs, ou s'ouvre sur Home après avoir attendu derrière le Verdict.
+['train_intro', 'games_intro'].forEach((id) => {
+  ok('hub connu du narrateur : ' + id, NARRATOR_MOMENTS[id]);
+  eq('hub jamais reporté : ' + id, I.isMilestone(id), false);
+  const m = NARRATOR_MOMENTS[id] || { subtitles: [{}] };
+  ok('hub avec sa voix : ' + id, !m.textOnly && m.audio === '/audio/narrator/' + (id === 'train_intro' ? '11_train_intro' : '12_games_intro') + '.mp3'
+    && fs.existsSync(path.join(ROOT, 'public', m.audio || 'x')));
+  ok('hub avec son image : ' + id, m.image === (m.audio || '').replace('/audio/', '/images/').replace('.mp3', '.jpg') && fs.existsSync(path.join(ROOT, 'public', m.image || 'x')));
+  const subs = m.subtitles;
+  ok('sous-titres continus : ' + id, subs[0].from === 0 && subs.every((s, i) => s.to > s.from && (i === 0 || s.from === subs[i - 1].to))
+    && subs[subs.length - 1].to === m.durationSec);
+});
+eq('Train : 6 sous-titres', ((NARRATOR_MOMENTS.train_intro || {}).subtitles || []).length, 6);
+eq('Games : 5 sous-titres', ((NARRATOR_MOMENTS.games_intro || {}).subtitles || []).length, 5);
+ok('Train nomme les Mock Exams', NARRATOR_MOMENTS.train_intro && /« Mock Exams » : chacun ne s'affronte qu'une fois/.test(NARRATOR_MOMENTS.train_intro.subtitles[5].text));
+if (I.hubIntroFor && I.hubIntroBootstrap && I.dropStaleHubIntros) {
+  eq('Train, vue des quatre portes', I.hubIntroFor('train', null, true), 'train_intro');
+  eq('Train, intérieur d\'un bloc (retour d\'un module) → rien', I.hubIntroFor('train', null, false), null);
+  eq('onglet Games', I.hubIntroFor('games', null, false), 'games_intro');
+  eq('module ouvert sur Train → rien', I.hubIntroFor('train', 'drill', true), null);
+  eq('Home → rien', I.hubIntroFor('home', null), null);
+  const boot = (sessions, extra) => Object.assign({ stats: { sessions }, narrator: { heard: [], muted: false } }, extra);
+  let d = boot(5); eq('vétéran : modifié', I.hubIntroBootstrap(d), true);
+  eq('vétéran : deux mots entendus', d.narrator.heard.slice().sort(), ['games_intro', 'train_intro']);
+  eq('vétéran : une seule fois', I.hubIntroBootstrap(d), false);
+  d = boot(4); I.hubIntroBootstrap(d); eq('4 manches : rien d\'entendu', d.narrator.heard, []);
+  ok('4 manches : passage noté', d.narrator.hubBoot === true);
+  d.stats.sessions = 9; I.hubIntroBootstrap(d); eq('5 manches atteintes plus tard : toujours rien', d.narrator.heard, []);
+  d = { name: 'x' }; I.hubIntroBootstrap(d); ok('profil sans stats ni narrator', d.narrator.hubBoot === true && d.narrator.heard.length === 0);
+  d = boot(7, { narrator: { heard: ['train_intro'], muted: true } }); I.hubIntroBootstrap(d);
+  eq('pas de doublon, muted conservé', [d.narrator.heard.slice().sort(), d.narrator.muted], [['games_intro', 'train_intro'], true]);
+  eq('mot périmé retiré', I.dropStaleHubIntros(['verdict', 'train_intro'], 'home', null, 'verdict'), ['verdict']);
+  eq('mot affiché jamais retiré', I.dropStaleHubIntros(['train_intro'], 'home', null, 'train_intro'), ['train_intro']);
+  const q0 = ['train_intro', 'rising_rank']; ok('rien à retirer → même tableau', I.dropStaleHubIntros(q0, 'train', null, null, true) === q0);
+  eq('Train : entré dans un bloc avant son tour → retiré', I.dropStaleHubIntros(['train_intro'], 'train', null, null, false), []);
+  eq('autre hub retiré', I.dropStaleHubIntros(['train_intro'], 'games', null, null), []);
+} else ok('règles des hubs exportées (hubIntroFor, hubIntroBootstrap, dropStaleHubIntros)', false);
+
 // ── câblage lu dans le source ──
 const sr = fs.readFileSync(path.join(ROOT, 'src', 'components', 'SessionResult.jsx'), 'utf8');
 ok('SessionResult choisit par sessionFullscreen', /var full = sessionFullscreen\(s\)/.test(sr));
@@ -68,6 +108,14 @@ ok('session à cérémonie → entrée suivante consommée', /if\(spendsNextEntr
 ok('examens à cérémonies → entrée suivante consommée', /if\(examCeremony\)spentNextRef\.current=true/.test(app));
 ok('rediffusion jamais soumise au budget', /function replayNarratorMoment\(id\)\{setNarratorQueue\(\[id\]\);setNarratorActive\(id\);\}/.test(app)
   && (app.match(/replayNarrator=\{replayNarratorMoment\}/g) || []).length >= 2);
+ok('mot du hub poussé à l\'affichage de la page, pas au tap', /var hubId=hubIntroFor\(tab,sp,trainTop\);/.test(app) && /\},\[tab,sp,teacherMode,trainTop\]\);/.test(app));
+ok('mot du hub : ni visiteur ni formateur', /if\(hubId&&u&&u\.classCode!=="visitor"&&!teacherMode\)pushNarratorMoment\(u,hubId\);/.test(app));
+ok('mot du hub périmé retiré de la file', /dropStaleHubIntros\(q,tab,sp,narratorActive,trainTop\)/.test(app));
+ok('élèves déjà actifs traités au chargement', /if\(hubIntroBootstrap\(d\)\)\{saveLocal\(d\);save\(d\);\}/.test(app));
+const trainSrc = fs.readFileSync(path.join(ROOT, 'src', 'features', 'home', 'Train.jsx'), 'utf8');
+ok('Train signale sa vue des quatre portes, et la retire en partant', /p\.onTop\(trainView===null\);return function\(\)\{p\.onTop\(false\);\};/.test(trainSrc) && /onTop=\{setTrainTop\}/.test(app));
+ok('élèves déjà actifs traités aussi à la reconnexion (recover, recoverByEmail)', (app.match(/var hubBooted=hubIntroBootstrap\(u\);/g) || []).length === 2 && (app.match(/if\(hubBooted&&!fresher\)save\(u\);/g) || []).length === 2);
+ok('compte neuf jamais traité en élève déjà actif', /narrator:\{heard:\[\],muted:false,hubBoot:true\}/.test(fs.readFileSync(path.join(ROOT, 'src', 'lib', 'profileSchema.js'), 'utf8')));
 ok('lettre du lundi derrière le budget, verrouillée une fois ouverte', /showLetter=letterBase&&homeEntry>0&&\(letterEntry===homeEntry\|\|usedEntry!==homeEntry\)/.test(app));
 
 console.log((checks - fails) + '/' + checks + ' vérifications du budget d\'interruptions au vert');

@@ -29,3 +29,13 @@ Grammar & Vocab, Tips), Games, Listening et Reading rendent `HubTile` + `HubShel
 - Les hubs reçoivent `events` (`activeEvents` d'`App()`, via le contexte des routes pour Listening/Reading) :
   sans, un Flash Hour afficherait « ½ XP » à tort. Étagère à partir de 3 coffres. Précision sous 80 % en gris
   pointillé (l'orange se confond avec l'accent du skin Doré). Banc des vrais écrans : `prototypes/living-hubs/real.html`.
+
+### Mot d'Aldric à la première visite de Train et de Games (2026-12-17)
+Pour une promo accueillie sans séance de présentation. Deux moments contextuels (`train_intro`, `games_intro`
+dans `narrator.js`), joués une fois par compte quand la **page** s'affiche (onglet ou bouton retour d'un module),
+jamais sur un module ouvert, ni visiteur ni formateur. Pour Train, seulement sur la vue des quatre portes : le retour
+d'un module ouvre Train dans un bloc, donc `Train` signale sa vue à `App()` par la prop `onTop` (état `trainTop`). Règles pures dans `lib/interruptions.js` (`hubIntroFor`,
+`dropStaleHubIntros`, `hubIntroBootstrap`), gardées par `tests/check_interruptions.cjs`. Élèves à 5 manches ou
+plus à la mise en ligne : marqués entendus en silence, une fois (`narrator.hubBoot`, posé d'office par `fresh()`), au démarrage comme à la reconnexion (`recover`, `recoverByEmail`).
+Textes écrits comme un guide (libellés réels des blocs, « commence par Exercises », un Mock ne se passe qu'une
+fois) : si un bloc de Train est renommé, le sous-titre suit. Voix générée par `scripts/gen-narrator-audio.mjs`, images Leonardo (gabarit dans `scripts/CLAUDE.md`). Spec et plan : `docs/superpowers/`.

@@ -16,8 +16,29 @@
 
 ### ElevenLabs
 - Voices: Sarah (W) = `EXAVITQu4vr4xnSDxMaL`, Adam (M) = `pNInz6obpgDQGcFmaJgB`
+- Aldric (narrateur) : Old Wizard = `JoYo65swyP8hH6fVMeTO`, `eleven_multilingual_v2`, stability 0.5, similarity 0.75. Script : `scripts/gen-narrator-audio.mjs <moment>` (affiche le début de chaque ligne pour caler les sous-titres de `narrator.js`).
 - Model: `eleven_multilingual_v2` pour les phrases. **Pour un clip d'une syllabe (les lettres), `eleven_turbo_v2` (anglais seul, `stability: 0.75`)** : le multilingue devine la langue sur un caractère isolé et lit « A » à la française (/a/), constaté le 2026-09-16.
 - Settings: `stability: 0.5, similarity_boost: 0.75, speed: 0.92` (lots P1/P2 2026-09-16 et précédents ; `0.55 / 0.85` sur les tout premiers lots).
 - 6 voix en rotation pour P1/P2 (`lib/listeningVoices.js`) : Sarah US-F, Adam US-M, Canadienne F, Britannique M, Voice A (non-US, M), Voice B (non-US, F). P2 : question et réponses par **deux locuteurs différents** (TOEIC), à trois pas d'écart dans le cycle.
 - Script de (re)génération P1/P2 : `scripts/regen-listening-letterless.mjs` (`--letters | --p1 | --p2 | --sample | --all`, reprenable : saute les fichiers existants ; **déplacer les anciens clips hors de `public/` avant un lot complet**, sinon tout est sauté).
 - Audio files are pre-generated. ElevenLabs credits for generating new content only, never runtime.
+
+### Images des chroniques d'Aldric (Leonardo)
+Retrouvé dans la bibliothèque Leonardo de Jérémy le 2026-12-17 (n'était noté nulle part). Chaque image = le bloc de
+style ci-dessous, puis la scène. Aldric se décrit toujours pareil : *a hooded elderly mentor in a long tattered cloak,
+his face hidden in shadow under the hood revealing only a long white beard, a tall wooden staff crowned with a faceted
+crystal*. Finir la scène par *medium shot, centered subject, soft edges fading to white paper, 1:1 square composition,
+19th century fantasy book illustration*. Sortie Leonardo → Pillow : gris neutre, carré 1536 px, `.jpg` dans
+`public/images/narrator/NN_<moment>.jpg`.
+
+Bloc de style :
+> Hand-drawn pencil illustration, black and white only, pure graphite drawing, crosshatching and stippling technique,
+> detailed pen and ink work, no color, monochrome, high contrast between deep blacks and soft grays, fine linework,
+> vintage engraving aesthetic, 19th century book illustration style, woodcut influence, Gustave Doré and Alan Lee
+> inspired, medieval fantasy subject, dramatic chiaroscuro, soft edges fading to white paper, cinematic medium shot,
+> centered subject, 1:1 square composition, white or very light background fading to soft grey shadows around the edges
+
+Quand le décor compte plus que le personnage (les quatre portes de `11_train_intro`) : décrire le décor EN PREMIER, de face
+(*flat frontal view … two doors on the left and two on the right*, une disposition plutôt qu'un nombre), Aldric petit en
+bas, et remplacer dans le bloc de style `cinematic medium shot, centered subject` par `wide shot, character small at the
+bottom`. Avec le plan moyen, le modèle sacrifie le décor.
