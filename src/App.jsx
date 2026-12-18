@@ -126,7 +126,7 @@ export default function App(){
   var[examCeremony,setExamCeremony]=useState(null);var ceremonySeqRef=useRef(0);
   var[showTip,setShowTip]=useState(false);
   // ─── Festival themes (2026-09-16) ─── id de la fête appliquée à .app, ou null (lib/festivals.js :
-  // fenêtre de dates, forçage ?fest=, opt-out). Primitive : relue toutes les heures par un tick.
+  // fenêtre de dates, forçage ?fest=, opt-out). Primitive : relue toutes les heures par un tick et au retour sur l'onglet.
   var[festId,setFestId]=useState(function(){return appliedFestivalId(new Date());});
   // ─── Session perdue (F1/F2, 2026-09-16) ─── {name, classCode} de la ligne que Supabase refuse à
   // la session courante (signalé par load()/save() via onAuthLost), ou null.
@@ -820,8 +820,13 @@ useEffect(function(){
   // (24/10 à minuit) et repartir sans rechargement, au plus une heure après la borne. Même id
   // → React ne re-rend pas, le tick ne coûte rien.
   useEffect(function(){
-    var iv=setInterval(function(){setFestId(appliedFestivalId(new Date()));},3600000);
-    return function(){clearInterval(iv);};
+    // Tick horaire + retour sur l'onglet (2026-12-18) : en arrière-plan ou en veille, le navigateur ralentit ou
+    // suspend le tick ; sans la relecture au retour, l'onglet rouvert garde l'habillage de la veille.
+    function refreshFest(){setFestId(appliedFestivalId(new Date()));}
+    function onFestVis(){if(document.visibilityState==="visible")refreshFest();}
+    var iv=setInterval(refreshFest,3600000);
+    document.addEventListener("visibilitychange",onFestVis);
+    return function(){clearInterval(iv);document.removeEventListener("visibilitychange",onFestVis);};
   },[]);
   // ── Festival themes : barre d'état (meta theme-color) ── suit la fête appliquée et le mode
   // clair/sombre. Hors fête : #0f0c08 en sombre, --bg de .light en clair. Deps primitives (u est

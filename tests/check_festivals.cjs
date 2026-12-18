@@ -186,6 +186,13 @@ F.setFestivalsEnabled(true);
 check(F.appliedFestivalId(inWindow) === 'halloween', 'setFestivalsEnabled(true) doit rétablir la fête');
 delete globalThis.localStorage; delete globalThis.window;
 
+// Fête relue au retour sur l'onglet (2026-12-18). Le tick horaire ne suffit pas : un navigateur le ralentit ou le
+// suspend en arrière-plan et pendant la veille, l'élève qui rouvre son onglet le matin du premier jour garde alors
+// l'ancien habillage jusqu'au tick suivant (et l'habillage de fête après le dernier jour).
+const APP = fs.readFileSync(path.join(ROOT, 'src', 'App.jsx'), 'utf8');
+check(/function refreshFest\(\)\{setFestId\(appliedFestivalId\(new Date\(\)\)\);\}/.test(APP) && /var iv=setInterval\(refreshFest,3600000\);/.test(APP), 'App.jsx : la fête n\'est plus relue toutes les heures');
+check(/function onFestVis\(\)\{if\(document\.visibilityState==="visible"\)refreshFest\(\);\}/.test(APP) && /document\.addEventListener\("visibilitychange",onFestVis\);/.test(APP) && /document\.removeEventListener\("visibilitychange",onFestVis\);/.test(APP), 'App.jsx : la fête n\'est pas relue au retour sur l\'onglet');
+
 console.log('  ' + checks + ' vérifications sur ' + F.FESTIVALS.length + ' fêtes (' + F.FESTIVALS.map((f) => f.id).join(', ') + ')');
 if (fails) { console.log('\n' + fails + ' problème(s). Une fenêtre fausse ne casse pas le build : elle change le thème de tous les élèves.'); process.exit(1); }
 console.log('  ok');
